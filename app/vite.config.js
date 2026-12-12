@@ -5,18 +5,21 @@ import { defineConfig } from 'vite'
 import { defaultFolders, expandHome, scanSkills } from './skills.js'
 
 const repoSkillsFolder = fileURLToPath(new URL('../skills', import.meta.url))
-const settingsFile = fileURLToPath(new URL('./settings.local.json', import.meta.url)) // gitignored
+// The AI tools on this computer, written by the agent (see README.md). Gitignored.
+const foldersFile = fileURLToPath(new URL('../folders.local.json', import.meta.url))
 
 const readFolders = () =>
-  existsSync(settingsFile) ? JSON.parse(readFileSync(settingsFile, 'utf8')) : defaultFolders
+  existsSync(foldersFile) ? JSON.parse(readFileSync(foldersFile, 'utf8')) : defaultFolders
 
 async function saveFolders(request) {
+  // Saving the defaults would claim that every tool is on this computer.
+  if (!existsSync(foldersFile)) throw new Error('folders.local.json does not exist yet')
   let text = ''
   for await (const chunk of request) text += chunk
   const folders = JSON.parse(text)
   const valid = Array.isArray(folders) && folders.every(({ tool, path }) => typeof tool === 'string' && typeof path === 'string')
   if (!valid) throw new Error('Expected a list of { tool, path }')
-  writeFileSync(settingsFile, JSON.stringify(folders.map(({ tool, path }) => ({ tool, path })), null, 2) + '\n')
+  writeFileSync(foldersFile, JSON.stringify(folders.map(({ tool, path }) => ({ tool, path })), null, 2) + '\n')
 }
 
 const skillsApi = {
@@ -36,6 +39,7 @@ const skillsApi = {
         const folders = readFolders()
         response.end(JSON.stringify({
           system: { win32: 'Windows', darwin: 'Mac' }[process.platform] ?? 'Linux',
+          foldersKnown: existsSync(foldersFile),
           folders: folders.map((folder) => ({ ...folder, found: existsSync(expandHome(folder.path)) })),
           skills: scanSkills(repoSkillsFolder, folders),
         }))
@@ -49,5 +53,5 @@ const skillsApi = {
 
 export default defineConfig({
   plugins: [react(), skillsApi],
-  server: { host: 'localhost', port: 5050, cors: false, watch: { ignored: ['**/settings.local.json'] } },
+  server: { host: 'localhost', port: 5050, cors: false },
 })

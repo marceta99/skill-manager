@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { join, relative } from 'node:path'
 import { parse } from 'yaml'
 
-// The same folders on Windows and Mac: only the home folder differs.
+// Used until folders.local.json exists. The same on Windows and Mac: only the home folder differs.
 export const defaultFolders = [
   { tool: 'Claude', path: '~/.claude/skills' },
   { tool: 'Codex / Gemini CLI', path: '~/.agents/skills' },

@@ -1,5 +1,5 @@
 .env
 .DS_Store
 node_modules/
-# Settings for one computer only
-app/settings.local.json
+# AI tool folders on this computer only
+folders.local.json
